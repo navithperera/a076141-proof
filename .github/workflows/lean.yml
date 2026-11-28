@@ -1,0 +1,31 @@
+name: Check proof
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build the Lean proof
+        run: lake build
+
+      - name: No sorry / admit / native_decide
+        run: "! grep -nE 'sorry|admit|native_decide' A076141.lean"
+
+      - name: Check axioms
+        run: |
+          lake env lean Check.lean | tee axioms.txt
+          grep -q "depends on axioms: \[propext, Classical.choice, Quot.sound\]" axioms.txt
+          ! grep -q "sorryAx" axioms.txt
+
+      - name: Check the definition numerically
+        run: python3 verification/check_definition.py
