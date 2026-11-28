@@ -1,0 +1,303 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem*{consequence}{Consequence}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\fl}[1]{\left\lfloor #1 \right\rfloor}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\title{The binary expansion of $n$ occurs at most once in that of $n^2$\\[4pt]
+\large An independent proof of the OEIS A076141 conjecture}
+\author{Navith Perera\thanks{The proof and its Lean formalization were developed with the help of Claude (Anthropic). The short form of Lemma~\ref{lem:start} was suggested in a review by Gemini (Google).}}
+\date{28 November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $a(n)$ be the number of times the binary representation of $n$ occurs as a block of
+consecutive bits in the binary representation of $n^2$ (OEIS A076141). The OEIS entry asks
+whether $a(n)\le 1$ for all $n$. This was first proved, with a Lean formalization, by
+KitaKen1~\cite{kk} in August 2026. We give an independent proof with a different final argument.
+It is elementary, and it has
+been checked in full by the Lean~4 proof assistant.
+\end{abstract}
+
+\section{Statement and conventions}
+
+\begin{theorem}\label{thm:main}
+For every integer $n\ge 1$, the binary representation of $n$ occurs at most once as a block of
+consecutive bits in the binary representation of $n^2$. That is, $a(n)\le 1$.
+\end{theorem}
+
+For $n=0$ both strings are ``$0$'' and $a(0)=1$. The OEIS entry~\cite{oeis} records the question together
+with a computer check for $n\le 10^6$ (R.~Israel, 2018).
+
+\paragraph{Prior work.} Theorem~\ref{thm:main} was first proved by KitaKen1~\cite{kk}, who published a
+complete Lean~4 proof (developed with OpenAI Codex) on 21 August 2026; the Formal Conjectures
+project~\cite{fc} marked A076141 as solved on 16 September 2026, citing it. The proof below was found
+independently, without knowledge of that work. Both proofs begin by showing that two occurrences force
+the binary word of $n$ to be periodic. They differ in the final contradiction: here an integer $e$ is
+squeezed into $\{a,a+1\}$ by a size estimate and then ruled out by a single divisibility, and the
+formalization uses only Lean's core library.
+
+\paragraph{Conventions.} Let $n\ge 1$, and let $L$ be its bit length, so that
+\[
+  2^{L-1}\le n<2^L .
+\]
+Bits are numbered from the least significant end, starting at $0$. We say that $n$
+\emph{occurs at bit $i$}, or that there is a \emph{copy at $i$}, when bits
+$i,i+1,\dots,i+L-1$ of $n^2$ spell $n$. Arithmetically, this is exactly
+\begin{equation}\label{eq:copy}
+  \fl{\frac{n^2}{2^i}}\equiv n \pmod{2^L}.
+\end{equation}
+The two readings agree because the top bit of $n$ is $1$. If \eqref{eq:copy} holds, then bit
+$i+L-1$ of $n^2$ is $1$, so the copy really lies inside $n^2$ and is not padded with leading
+zeros. Overlapping occurrences count separately, as in the OEIS definition.
+
+\paragraph{Plan.} Suppose $n$ has copies at bits $i<j$. Section~\ref{sec:where} shows that
+the copies must overlap, with $s=j-i$ satisfying $1\le s\le L-1$, $i\ge 1$ and
+$i+s\le L-1$. Section~\ref{sec:structure} shows that overlapping copies force the bit string
+of $n$ to be periodic, and derives an exact formula for $n^2$. Section~\ref{sec:contra} turns
+that formula into a contradiction. Each lemma is labelled with the name of the corresponding
+theorem in the Lean file.
+
+\section{Where copies can sit}\label{sec:where}
+
+\begin{lemma}[\lean{start\_lt}]\label{lem:start}
+A copy at $i$ has $i\le L-1$.
+\end{lemma}
+
+\begin{proof}
+In \eqref{eq:copy}, $n$ is the remainder of $\fl{n^2/2^i}$ modulo $2^L$, so
+$n\le \fl{n^2/2^i}$, that is, $n\cdot 2^i\le n^2$. Dividing by $n\ge 1$ gives
+$2^i\le n<2^L$, hence $i\le L-1$.
+\end{proof}
+
+\begin{lemma}[\lean{no\_copy\_at\_zero}]\label{lem:no0}
+A copy at bit $0$ forces $n=1$.
+\end{lemma}
+
+\begin{proof}
+A copy at $0$ says $n^2\equiv n\pmod{2^L}$, so $2^L$ divides $n(n-1)$. One of $n$ and $n-1$
+is odd, hence coprime to $2^L$, so $2^L$ divides the other. It cannot divide $n$, since
+$0<n<2^L$. So $2^L\mid n-1$, and $0\le n-1<2^L$ forces $n=1$.
+\end{proof}
+
+\begin{lemma}[\lean{no\_disjoint\_copies}]\label{lem:disjoint}
+Copies at $i$ and $j$ with $j\ge i+L$ are impossible.
+\end{lemma}
+
+\begin{proof}
+Then $j\ge L$, contradicting Lemma~\ref{lem:start}.
+\end{proof}
+
+\begin{consequence}
+Suppose $n$ has copies at $i<j$, and put $s=j-i$. Then:
+\begin{enumerate}[label=(\roman*)]
+  \item $1\le s\le L-1$, by Lemma~\ref{lem:disjoint};
+  \item $j\le L-1$, by Lemma~\ref{lem:start}; so $i+s\le L-1$;
+  \item $i\ge 1$. Indeed, if $i=0$ then Lemma~\ref{lem:no0} gives $n=1$, so $L=1$, which
+        leaves no room for $1\le s\le L-1$.
+\end{enumerate}
+\end{consequence}
+
+\section{Overlapping copies force structure}\label{sec:structure}
+
+From now on, $n$ has copies at $i$ and $i+s$, where
+\[
+  1\le s\le L-1,\qquad i\ge 1,\qquad i+s\le L-1 .
+\]
+Put $F=\fl{n^2/2^i}$. Since $\fl{n^2/2^{i+s}}=\fl{F/2^s}$, the two copies say
+\begin{equation}\label{eq:twocopies}
+  F\equiv n\pmod{2^L}\qquad\text{and}\qquad \fl{F/2^s}\equiv n\pmod{2^L}.
+\end{equation}
+
+\begin{lemma}[\lean{periodic\_of\_two\_copies}]\label{lem:periodic}
+$\fl{n/2^s}\equiv n\pmod{2^{L-s}}$. In words, bits $s,\dots,L-1$ of $n$ equal bits
+$0,\dots,L-s-1$, so the bit string of $n$ has period $s$.
+\end{lemma}
+
+\begin{proof}
+We use $2^L=2^s\cdot 2^{L-s}$ and the rule
+$\fl{(x\bmod 2^s y)/2^s}=\fl{x/2^s}\bmod y$. By \eqref{eq:twocopies},
+\begin{align*}
+\fl{n/2^s}\bmod 2^{L-s}
+ &=\fl{(F\bmod 2^L)/2^s}\bmod 2^{L-s}
+  =\fl{F/2^s}\bmod 2^{L-s}\\
+ &=\bigl(\fl{F/2^s}\bmod 2^L\bigr)\bmod 2^{L-s}
+  =n\bmod 2^{L-s}. \qedhere
+\end{align*}
+\end{proof}
+
+\paragraph{Notation.} Let $M=2^s$ and $g=M-1$, which is odd. Let
+\[
+  t=\fl{n/2^{L-s}}\ \text{(the top $s$ bits)},\qquad
+  u=n\bmod M\ \text{(the bottom $s$ bits)},\qquad
+  \nu=n\bmod 2^{L-s}.
+\]
+Since $\fl{n/M}<2^{L-s}$, Lemma~\ref{lem:periodic} says precisely that
+\begin{equation}\label{eq:nu}
+  \nu=\fl{n/2^s}.
+\end{equation}
+
+\begin{lemma}[\lean{key\_identity}]\label{lem:key}
+$Mn+u=t\cdot 2^L+n$. Equivalently, $g\,n=t\cdot 2^L-u$.
+\end{lemma}
+
+\begin{proof}
+Division with remainder, together with \eqref{eq:nu}, gives $n=M\nu+u$ and
+$n=t\cdot 2^{L-s}+\nu$. Hence $Mn+u=Mt\cdot 2^{L-s}+(M\nu+u)=t\cdot 2^L+n$.
+\end{proof}
+
+\begin{lemma}[\lean{window\_of\_two\_copies}]\label{lem:window}
+$F\bmod 2^{L+s}=Mn+u$. Consequently, with $A=\fl{n^2/2^{i+L+s}}$ and $R=n^2\bmod 2^i$,
+\begin{equation}\label{eq:W}
+  n^2=2^i\bigl(A\cdot 2^{L+s}+Mn+u\bigr)+R.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Using \eqref{eq:twocopies},
+\[
+  F\bmod (M\cdot 2^L)=M\bigl(\fl{F/M}\bmod 2^L\bigr)+(F\bmod M)
+  =Mn+\bigl((F\bmod 2^L)\bmod M\bigr)=Mn+(n\bmod M).
+\]
+Then \eqref{eq:W} is division with remainder applied twice: $n^2=2^iF+R$, and
+$F=2^{L+s}A+(F\bmod 2^{L+s})$.
+\end{proof}
+
+\begin{lemma}[bounds, inside \lean{no\_overlapping\_copies}]\label{lem:bounds}
+The quantities satisfy
+\begin{enumerate}[label=(\alph*)]
+  \item $1\le t\le M-1$;
+  \item $1\le u\le M-1$;
+  \item $2^i\le \nu\le 2^{L-s}-1$;
+  \item $0\le R\le 2^i-1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) holds because $2^{L-s}\le 2^{L-1}\le n<2^L=M\cdot 2^{L-s}$.
+For (b), the upper bound is clear. If $u=0$, Lemma~\ref{lem:key} gives $g\,n=t\cdot 2^L$;
+since $g$ is odd, $2^L$ divides $n$, which is impossible for $0<n<2^L$.
+For (c), \eqref{eq:nu} gives $\nu=\fl{n/2^s}\ge 2^{L-1-s}\ge 2^i$, using $i+s\le L-1$; the
+upper bound holds because $\nu$ is a remainder modulo $2^{L-s}$. (d) is clear.
+\end{proof}
+
+\section{The contradiction}\label{sec:contra}
+
+This section is the theorem \lean{core\_int} in the Lean file. Write
+\[
+  tu=aM+b,\qquad 0\le b\le M-1 .
+\]
+By Lemma~\ref{lem:bounds}, $1\le tu\le (M-1)^2=M(M-2)+1<M(M-1)$. Since $aM\le tu$, this gives
+\begin{equation}\label{eq:abound}
+  0\le a\le M-2 .
+\end{equation}
+
+\paragraph{Step A: an integer $e$.} Multiply \eqref{eq:W} by $g$. On the left,
+$g\,n^2=n\cdot(g\,n)=n\,(t\cdot 2^L-u)$ by Lemma~\ref{lem:key}. Inside the bracket,
+\[
+  g\,(Mn+u)=M(t\cdot 2^L-u)+g\,u=t\cdot 2^{L+s}-u .
+\]
+So $n t\cdot 2^L-nu=gA\cdot 2^{i+L+s}+t\cdot 2^{i+L+s}-u\cdot 2^i+gR$, which rearranges to
+\begin{equation}\label{eq:E}
+  u\,(n-2^i)+gR=2^L e,\qquad\text{where } e=nt-(gA+t)\,2^{i+s}\in\mathbb{Z}.
+\end{equation}
+
+\paragraph{Step B: $e$ equals $a$ or $a+1$.} Substitute $n=t\cdot 2^{L-s}+\nu$ into
+$u(n-2^i)$. Since $tu\cdot 2^{L-s}=a\cdot 2^L+b\cdot 2^{L-s}$, \eqref{eq:E} becomes
+\begin{equation}\label{eq:S}
+  2^L(e-a)=S,\qquad\text{where } S=b\cdot 2^{L-s}+u\,(\nu-2^i)+gR .
+\end{equation}
+Each of the three terms of $S$ is nonnegative, because $\nu\ge 2^i$. For an upper bound, put
+$X=2^{L-s}$, so that $MX=2^L$. By Lemma~\ref{lem:bounds},
+\[
+  S\le (M-1)X+(M-1)(X-1-2^i)+(M-1)(2^i-1)=2^{L+1}-2M-2X+2<2^{L+1},
+\]
+since $M,X\ge 2$. Hence $0\le e-a<2$, so $e\in\{a,\,a+1\}$.
+
+\paragraph{Step C: a divisibility.} Multiply the definition of $e$ by $g$ and use
+$g\,n=t\cdot 2^L-u$:
+\[
+  g\,e=t\,(g\,n)-g(gA+t)\,2^{i+s}=t^2\cdot 2^L-tu-g(gA+t)\,2^{i+s}.
+\]
+Since $i+s\le L$, the power $2^{i+s}$ divides $2^L$. Therefore
+\begin{equation}\label{eq:D}
+  2^{i+s}\ \big|\ g\,e+tu .
+\end{equation}
+In particular $M=2^s$ divides $g\,e+tu$.
+
+\paragraph{Case $e=a$.} Then $S=0$ by \eqref{eq:S}. All three terms of $S$ are
+nonnegative, so $b\cdot 2^{L-s}=0$ and $b=0$. Hence $tu=aM$, and $a\ge 1$ because $tu\ge 1$.
+Now
+\[
+  g\,e+tu=(M-1)a+aM=2aM-a,
+\]
+and $M$ divides this, so $M\mid a$. This forces $a\ge M$, contradicting \eqref{eq:abound}.
+
+\paragraph{Case $e=a+1$.} Now
+\[
+  g\,e+tu=(M-1)(a+1)+aM+b=M(2a+1)+(b-a-1).
+\]
+Since $M$ divides it, $M\mid b-a-1$. But $0\le b\le M-1$ and \eqref{eq:abound} give
+$-(M-1)\le b-a-1\le M-2$, so $b=a+1$ and $g\,e+tu=M(2a+1)$. Then \eqref{eq:D} says that
+$M\cdot 2^i$ divides $M(2a+1)$, that is, $2^i$ divides the odd number $2a+1$. This is
+impossible because $i\ge 1$.
+
+\paragraph{Conclusion.} Both cases are impossible. So $n$ cannot have two copies in $n^2$,
+and $a(n)\le 1$ for every $n\ge 1$. This proves Theorem~\ref{thm:main}. In the Lean file
+the result is \lean{conjecture\_true}, and \lean{a076141\_le\_one} restates it with $L$
+computed as \lean{Nat.log2 n + 1}. \qed
+
+\section{Machine verification}
+
+The proof above is formalized in full in the file \lean{A076141.lean}.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Check & Result\\
+\midrule
+Lean 4.33.1, core library only (no Mathlib) & compiles with no errors\\
+\lean{sorry}, \lean{admit}, \lean{native\_decide}, new axioms & none\\
+\lean{\#print axioms conjecture\_true} & \lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}\\
+\lean{OccursAt} vs.\ substring search on bit strings & identical for all $n<8192$\\
+Identities and bounds of Section~\ref{sec:contra}, brute force & hold in all 2{,}096{,}920 cases\textsuperscript{$*$}\\
+$a(n)\le 1$ by direct search & true for all $n<2^{20}$\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\footnotesize $^*$All triples $(n,s,i)$ with $n$ $s$-periodic, $2\le L\le 20$, $0\le i$ and
+$i+s\le L-1$; there are $2^L-L-1$ of them for each $L$. The divisibility (D) is checked for $i\ge1$.\par}
+\end{center}
+
+\begin{remark}
+Lean guarantees the proof of the theorem exactly as it is stated in the file. It cannot check
+that the statement captures the intended meaning, so the definition \lean{OccursAt} and the
+statement of \lean{a076141\_le\_one} should be read directly. This proof has not yet been
+reviewed by anyone else.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{oeis} OEIS Foundation, \emph{Sequence A076141}, The On-Line Encyclopedia of Integer
+Sequences, \url{https://oeis.org/A076141}.
+\bibitem{kk} KitaKen1, \emph{OEIS A076141 --- Lean 4 proof of the exact Formal Conjectures target},
+GitHub, 21 August 2026, \url{https://github.com/KitaKen1/oeis-a076141-binary-word}.
+\bibitem{fc} Google DeepMind, \emph{Formal Conjectures},
+\url{https://github.com/google-deepmind/formal-conjectures}.
+\end{thebibliography}
+
+\end{document}
