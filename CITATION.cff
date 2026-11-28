@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this proof, please cite it as below."
+title: "OEIS A076141: n occurs at most once in the binary expansion of n^2 (proof and Lean formalization)"
+abstract: >-
+  An independent elementary proof, formalized in Lean 4 (core library only), that the
+  binary representation of n occurs at most once in the binary representation of n^2,
+  the question posed in OEIS A076141. The result was first proved by KitaKen1 (Lean proof,
+  August 2026). This proof and formalization were produced by Claude (Anthropic) in a
+  session directed by Navith Perera.
+authors:
+  - family-names: Perera
+    given-names: Navith
+version: 1.0.0
+date-released: 2026-11-28
+license: MIT
+keywords:
+  - OEIS A076141
+  - binary expansion
+  - Lean 4
+  - formal verification
+  - number theory
